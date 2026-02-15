@@ -3,7 +3,6 @@
 import { useState, useRef, useCallback } from 'react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
-import htmlToDocx from 'html-to-docx';
 
 import { Toolbar } from '@/components/markflow/toolbar';
 import ResizablePanel from '@/components/markflow/resizable-panel';
@@ -106,8 +105,20 @@ export default function Home() {
           </body>
           </html>
         `;
-        const fileBuffer = await htmlToDocx(content);
-        const blob = new Blob([fileBuffer], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+
+        const response = await fetch('/api/export-docx', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ htmlContent: content }),
+        });
+
+        if (!response.ok) {
+          throw new Error('Failed to export DOCX');
+        }
+
+        const blob = await response.blob();
         const link = document.createElement('a');
         link.href = URL.createObjectURL(blob);
         link.download = 'markflow.docx';
