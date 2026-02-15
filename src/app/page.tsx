@@ -2,6 +2,7 @@
 
 import { useState, useRef, useCallback } from 'react';
 import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
 
 import { Toolbar } from '@/components/markflow/toolbar';
 import ResizablePanel from '@/components/markflow/resizable-panel';
@@ -62,51 +63,61 @@ export default function Home() {
   }, [toast]);
 
   const handleExportPdf = useCallback(async () => {
-    if (previewRef.current) {
+    const elementToCapture = previewRef.current?.parentElement;
+    if (elementToCapture) {
       try {
-        const doc = new jsPDF({
-          orientation: 'p',
-          unit: 'pt',
-          format: 'a4',
-        });
-  
-        // We need to clone the preview element to modify its styles for printing
-        // without affecting the live preview.
-        const printContent = previewRef.current.cloneNode(true) as HTMLElement;
-        
-        // We'll add it to an off-screen container to let the browser compute styles.
-        const container = document.createElement('div');
-        container.style.position = 'fixed';
-        container.style.left = '-9999px';
-        container.style.top = '0';
-        container.style.width = '675px'; // Standard A4 width in pixels for 96 DPI
-        
-        // Temporarily remove the dark class from the root to ensure light-mode styles
         const htmlElement = document.documentElement;
         const wasDark = htmlElement.classList.contains('dark');
         if (wasDark) {
           htmlElement.classList.remove('dark');
         }
-        
-        container.appendChild(printContent);
-        document.body.appendChild(container);
 
-        await doc.html(container, {
-          callback: function (doc) {
-            doc.save('markflow.pdf');
-            document.body.removeChild(container); // Clean up the temporary container
-            // Restore dark class if it was originally present
-            if (wasDark) {
-              htmlElement.classList.add('dark');
-            }
-            showToast('Exported!', 'Your document has been exported as a PDF.');
-          },
-          x: 40,
-          y: 40,
-          width: 515, // a4 width in pt (595) - margins (40*2)
-          windowWidth: 675,
-          autoPaging: 'text',
+        // Give browser time to apply style changes
+        await new Promise(resolve => setTimeout(resolve, 50));
+        
+        const canvas = await html2canvas(elementToCapture, {
+          scale: 2, // Higher resolution
+          useCORS: true,
         });
+
+        if (wasDark) {
+          htmlElement.classList.add('dark');
+        }
+        
+        const imgData = canvas.toDataURL('image/png');
+        
+        const pdf = new jsPDF({
+          orientation: 'p',
+          unit: 'pt',
+          format: 'a4'
+        });
+
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        
+        const imgProps = pdf.getImageProperties(imgData);
+        const imgWidth = imgProps.width;
+        const imgHeight = imgProps.height;
+
+        const ratio = imgWidth / imgHeight;
+        const pdfImageWidth = pdfWidth;
+        const pdfImageHeight = pdfImageWidth / ratio;
+        
+        let position = 0;
+        let heightLeft = pdfImageHeight;
+
+        pdf.addImage(imgData, 'PNG', 0, position, pdfImageWidth, pdfImageHeight);
+        heightLeft -= pdfHeight;
+
+        while (heightLeft > 0) {
+          position -= pdfHeight;
+          pdf.addPage();
+          pdf.addImage(imgData, 'PNG', 0, position, pdfImageWidth, pdfImageHeight);
+          heightLeft -= pdfHeight;
+        }
+
+        pdf.save('markflow.pdf');
+        showToast('Exported!', 'Your document has been exported as a PDF.');
       } catch (error) {
         console.error('Error exporting PDF:', error);
         showToast('Error', 'Failed to export PDF.');
