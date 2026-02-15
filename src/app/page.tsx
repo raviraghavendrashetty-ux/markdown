@@ -167,29 +167,95 @@ export default function Home() {
           <html>
           <head>
           <style>
-            body { font-family: 'Times New Roman', Times, serif; background-color: white; color: black; font-size: 11pt; }
-            h1 { font-size: 20pt; font-weight: bold; }
-            h2 { font-size: 16pt; font-weight: bold; }
-            h3 { font-size: 13pt; font-weight: bold; }
-            h4, h5, h6 { font-size: 11pt; font-weight: bold; }
-            p { font-size: 11pt; margin-bottom: 10pt; line-height: 1.5; }
-            code { font-family: 'Courier New', Courier, monospace; }
-            pre { 
-              background-color: #e6f2ff; 
-              padding: 12pt; 
+            body {
+              font-family: Arial, sans-serif;
+              font-size: 11pt;
+              line-height: 1.5;
+              color: #333333;
+              background-color: white;
+            }
+            h1, h2, h3, h4, h5, h6 {
+              font-family: 'Arial', sans-serif;
+              color: #222222;
+              margin-top: 1.2em;
+              margin-bottom: 0.5em;
+              font-weight: bold;
+            }
+            h1 {
+              font-size: 22pt;
+              border-bottom: 2px solid #dddddd;
+              padding-bottom: 8px;
+            }
+            h2 {
+              font-size: 18pt;
+              border-bottom: 1px solid #dddddd;
+              padding-bottom: 6px;
+            }
+            h3 { font-size: 14pt; }
+            h4 { font-size: 12pt; }
+            p {
+              margin-bottom: 1em;
+            }
+            a {
+              color: #0000FF;
+              text-decoration: underline;
+            }
+            ul, ol {
+              margin-bottom: 1em;
+              padding-left: 40px;
+            }
+            li {
+              margin-bottom: 0.4em;
+            }
+            code {
+              font-family: 'Courier New', Courier, monospace;
+              background-color: #f0f0f0;
+              padding: 2px 4px;
+              font-size: 10pt;
+            }
+            pre {
+              background-color: #e6f2ff;
               border: 1px solid #b3d9ff;
-              white-space: pre-wrap; 
-              font-family: 'Courier New', Courier, monospace; 
+              padding: 12pt;
+              white-space: pre-wrap;
+              word-wrap: break-word;
+              font-family: 'Courier New', Courier, monospace;
               color: black;
             }
-            pre code { background-color: transparent; padding: 0; border: none; font-family: 'Courier New', Courier, monospace; color: black; }
-            blockquote { border-left: 2px solid #cccccc; padding-left: 10px; color: #666666; font-style: italic; }
-            table { border-collapse: collapse; width: 100%; }
-            th, td { border: 1px solid #dddddd; padding: 8px; text-align: left; }
-            th { background-color: #f2f2f2; font-weight: bold; }
-            ul, ol { padding-left: 40px; }
-            li { margin-bottom: 5px; }
-            img { max-w-full; height: auto; }
+            pre code {
+              background-color: transparent;
+              border: none;
+              padding: 0;
+            }
+            blockquote {
+              background-color: #f9f9f9;
+              border-left: 4px solid #cccccc;
+              margin: 1.5em 0;
+              padding: 0.5em 15px;
+              color: #555555;
+              font-style: italic;
+            }
+            table {
+              border-collapse: collapse;
+              width: 100%;
+              margin: 1em 0;
+            }
+            th, td {
+              border: 1px solid #cccccc;
+              padding: 8px 12px;
+              text-align: left;
+            }
+            th {
+              background-color: #e8e8e8;
+              font-weight: bold;
+            }
+            tr:nth-child(even) {
+              background-color: #f9f9f9;
+            }
+            img {
+              max-width: 100%;
+              height: auto;
+            }
           </style>
           </head>
           <body>
