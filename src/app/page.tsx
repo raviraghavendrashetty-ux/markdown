@@ -1,3 +1,166 @@
+'use client';
+
+import { useState, useRef, useCallback } from 'react';
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+import htmlToDocx from 'html-to-docx';
+
+import { Toolbar } from '@/components/markflow/toolbar';
+import ResizablePanel from '@/components/markflow/resizable-panel';
+import Editor from '@/components/markflow/editor';
+import Preview from '@/components/markflow/preview';
+import { useToast } from '@/hooks/use-toast';
+
+const initialMarkdown = `# Welcome to MarkFlow!
+
+This is a **live Markdown editor**. Type your Markdown on the left, and see it rendered in real-time on the right.
+
+## Features
+
+- **Side-by-side editing**: Your Markdown source and the rendered HTML are always in sync.
+- **GitHub Flavored Markdown**: We support tables, strikethrough, and more.
+- **Export options**: You can export your work to **PDF** and **DOCX**.
+- **File management**: Save your progress or load an existing Markdown file.
+
+### Example: Code Block
+\`\`\`javascript
+function greet() {
+  console.log("Hello, World!");
+}
+greet();
+\`\`\`
+
+### Example: Blockquote
+> "The beautiful thing about learning is that nobody can take it away from you."
+> — B.B. King
+
+### Example: Table
+| Feature         | Status      |
+| --------------- | ----------- |
+| Live Preview    | ✅ Complete |
+| Export to PDF   | ✅ Complete |
+| Adjustable Pane | ✅ Complete |
+`;
+
 export default function Home() {
-  return <></>;
+  const [markdown, setMarkdown] = useState<string>(initialMarkdown);
+  const previewRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
+
+  const showToast = (title: string, description: string) => {
+    toast({ title, description });
+  };
+
+  const handleCopyMarkdown = useCallback(() => {
+    navigator.clipboard.writeText(markdown);
+    showToast('Copied!', 'Markdown source has been copied to your clipboard.');
+  }, [markdown, toast]);
+
+  const handleCopyHtml = useCallback(() => {
+    if (previewRef.current) {
+      navigator.clipboard.writeText(previewRef.current.innerHTML);
+      showToast('Copied!', 'Rendered HTML has been copied to your clipboard.');
+    }
+  }, [toast]);
+
+  const handleExportPdf = useCallback(async () => {
+    if (previewRef.current) {
+      try {
+        const canvas = await html2canvas(previewRef.current, { backgroundColor: '#1e1e1e' });
+        const imgData = canvas.toDataURL('image/png');
+        const pdf = new jsPDF('p', 'mm', 'a4');
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+        pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+        pdf.save('markflow.pdf');
+        showToast('Exported!', 'Your document has been exported as a PDF.');
+      } catch (error) {
+        console.error('Error exporting PDF:', error);
+        showToast('Error', 'Failed to export PDF.');
+      }
+    }
+  }, [toast]);
+
+  const handleExportDocx = useCallback(async () => {
+    if (previewRef.current) {
+      try {
+        const content = `
+          <!DOCTYPE html>
+          <html>
+          <head>
+          <style>
+            body { font-family: 'Times New Roman', Times, serif; }
+            h1 { font-size: 24pt; }
+            h2 { font-size: 18pt; }
+            h3 { font-size: 14pt; }
+            p { font-size: 12pt; }
+            code { font-family: 'Courier New', Courier, monospace; background-color: #f0f0f0; padding: 2px 4px; border-radius: 4px; }
+            pre { background-color: #f0f0f0; padding: 1em; border-radius: 4px; white-space: pre-wrap; }
+            blockquote { border-left: 2px solid #cccccc; padding-left: 10px; color: #666666; font-style: italic; }
+            table { border-collapse: collapse; }
+            th, td { border: 1px solid #dddddd; padding: 8px; }
+          </style>
+          </head>
+          <body>
+            ${previewRef.current.innerHTML}
+          </body>
+          </html>
+        `;
+        const fileBuffer = await htmlToDocx(content);
+        const blob = new Blob([fileBuffer], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = 'markflow.docx';
+        link.click();
+        URL.revokeObjectURL(link.href);
+        showToast('Exported!', 'Your document has been exported as a DOCX file.');
+      } catch (error) {
+        console.error('Error exporting DOCX:', error);
+        showToast('Error', 'Failed to export DOCX.');
+      }
+    }
+  }, [toast]);
+
+  const handleSaveFile = useCallback(() => {
+    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = 'markflow.md';
+    link.click();
+    URL.revokeObjectURL(link.href);
+    showToast('Saved!', 'Your file has been saved as markflow.md.');
+  }, [markdown, toast]);
+
+  const handleLoadFile = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const content = e.target?.result as string;
+        setMarkdown(content);
+        showToast('Loaded!', 'Your file has been loaded into the editor.');
+      };
+      reader.readAsText(file);
+    }
+    event.target.value = ''; // Reset file input
+  };
+
+  return (
+    <div className="flex flex-col h-screen bg-background text-foreground overflow-hidden">
+      <Toolbar
+        onCopyMarkdown={handleCopyMarkdown}
+        onCopyHtml={handleCopyHtml}
+        onExportPdf={handleExportPdf}
+        onExportDocx={handleExportDocx}
+        onSaveFile={handleSaveFile}
+        onLoadFile={handleLoadFile}
+      />
+      <main className="flex-1 overflow-auto">
+        <ResizablePanel>
+          <Editor value={markdown} onChange={setMarkdown} />
+          <Preview ref={previewRef} content={markdown} />
+        </ResizablePanel>
+      </main>
+    </div>
+  );
 }

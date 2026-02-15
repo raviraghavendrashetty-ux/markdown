@@ -43,25 +43,25 @@ body {
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
   .dark {
-    --background: 0 0% 3.9%;
+    --background: 0 0% 11.8%;
     --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
+    --card: 0 0% 11.8%;
     --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
+    --popover: 0 0% 11.8%;
     --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
+    --primary: 239 47% 56%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 20%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
+    --muted: 0 0% 20%;
     --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
+    --accent: 159 100% 62%;
+    --accent-foreground: 159 100% 10%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
+    --border: 0 0% 25%;
+    --input: 0 0% 25%;
+    --ring: 159 100% 62%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
@@ -84,5 +84,76 @@ body {
   }
   body {
     @apply bg-background text-foreground;
+  }
+  .markdown-preview {
+    @apply text-foreground;
+  }
+
+  .markdown-preview h1 {
+    @apply text-3xl font-bold mt-6 mb-4 pb-2 border-b;
+  }
+
+  .markdown-preview h2 {
+    @apply text-2xl font-bold mt-6 mb-4 pb-2 border-b;
+  }
+
+  .markdown-preview h3 {
+    @apply text-xl font-bold mt-6 mb-4;
+  }
+
+  .markdown-preview p {
+    @apply mb-4 leading-relaxed;
+  }
+
+  .markdown-preview a {
+    @apply text-accent hover:underline;
+  }
+
+  .markdown-preview ul, .markdown-preview ol {
+    @apply mb-4 pl-8;
+  }
+
+  .markdown-preview ul {
+    @apply list-disc;
+  }
+
+  .markdown-preview ol {
+    @apply list-decimal;
+  }
+
+  .markdown-preview blockquote {
+    @apply border-l-4 border-muted-foreground pl-4 text-muted-foreground italic mb-4;
+  }
+
+  .markdown-preview code {
+    @apply bg-muted text-foreground rounded-sm px-2 py-1 font-code;
+  }
+
+  .markdown-preview pre {
+    @apply bg-muted p-4 rounded-md overflow-x-auto mb-4;
+  }
+
+  .markdown-preview pre code {
+    @apply bg-transparent p-0 border-0;
+  }
+
+  .markdown-preview table {
+    @apply w-full border-collapse border border-border mb-4;
+  }
+
+  .markdown-preview th, .markdown-preview td {
+    @apply border border-border px-4 py-2 text-left;
+  }
+
+  .markdown-preview th {
+    @apply bg-muted font-bold;
+  }
+  
+  .markdown-preview hr {
+    @apply border-t my-6;
+  }
+
+  .markdown-preview img {
+    @apply max-w-full rounded-md my-4;
   }
 }
