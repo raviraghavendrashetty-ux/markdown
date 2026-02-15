@@ -63,33 +63,44 @@ export default function Home() {
   }, [toast]);
 
   const handleExportPdf = useCallback(async () => {
-    const elementToCapture = previewRef.current?.parentElement;
-    if (elementToCapture) {
-      try {
-        const htmlElement = document.documentElement;
-        const wasDark = htmlElement.classList.contains('dark');
+    const contentElement = previewRef.current;
+    const container = contentElement?.parentElement;
+
+    if (!container || !contentElement) {
+        showToast('Error', 'Could not find content to export.');
+        return;
+    }
+
+    const originalContainerHeight = container.style.height;
+    const originalContainerOverflow = container.style.overflow;
+    const htmlElement = document.documentElement;
+    const wasDark = htmlElement.classList.contains('dark');
+
+    try {
+        // Temporarily resize container to fit all content for full capture
+        container.style.height = `${container.scrollHeight}px`;
+        container.style.overflow = 'visible';
+
         if (wasDark) {
-          htmlElement.classList.remove('dark');
+            htmlElement.classList.remove('dark');
         }
 
         // Give browser time to apply style changes
         await new Promise(resolve => setTimeout(resolve, 50));
         
-        const canvas = await html2canvas(elementToCapture, {
-          scale: 2, // Higher resolution
-          useCORS: true,
+        const canvas = await html2canvas(container, {
+            scale: 2,
+            useCORS: true,
+            windowWidth: container.scrollWidth,
+            windowHeight: container.scrollHeight,
         });
-
-        if (wasDark) {
-          htmlElement.classList.add('dark');
-        }
         
         const imgData = canvas.toDataURL('image/png');
         
         const pdf = new jsPDF({
-          orientation: 'p',
-          unit: 'pt',
-          format: 'a4'
+            orientation: 'p',
+            unit: 'pt',
+            format: 'a4'
         });
 
         const pdfWidth = pdf.internal.pageSize.getWidth();
@@ -110,18 +121,25 @@ export default function Home() {
         heightLeft -= pdfHeight;
 
         while (heightLeft > 0) {
-          position -= pdfHeight;
-          pdf.addPage();
-          pdf.addImage(imgData, 'PNG', 0, position, pdfImageWidth, pdfImageHeight);
-          heightLeft -= pdfHeight;
+            position -= pdfHeight;
+            pdf.addPage();
+            pdf.addImage(imgData, 'PNG', 0, position, pdfImageWidth, pdfImageHeight);
+            heightLeft -= pdfHeight;
         }
 
         pdf.save('markflow.pdf');
         showToast('Exported!', 'Your document has been exported as a PDF.');
-      } catch (error) {
+
+    } catch (error) {
         console.error('Error exporting PDF:', error);
         showToast('Error', 'Failed to export PDF.');
-      }
+    } finally {
+        // Restore original styles
+        container.style.height = originalContainerHeight;
+        container.style.overflow = originalContainerOverflow;
+        if (wasDark) {
+            htmlElement.classList.add('dark');
+        }
     }
   }, [toast]);
 
