@@ -75,93 +75,92 @@ export default function Home() {
       htmlElement.classList.remove('dark');
     }
 
+    // Create a clone to manipulate for printing without affecting the live view
+    const clone = contentElement.cloneNode(true) as HTMLElement;
+    
     try {
-      // Use a fixed width similar to A4 paper for better text wrapping and scaling.
-      // A4 paper width: 210mm ≈ 794px at 96 DPI.
-      const captureWidth = 794;
+        const captureWidth = 794; // A4 paper width in pixels at 96 DPI
+        clone.style.width = `${captureWidth}px`;
+        clone.style.height = 'auto';
+        clone.style.position = 'absolute';
+        clone.style.left = '-9999px';
+        clone.style.overflow = 'visible';
 
-      // Clone the element to manipulate styles without affecting the live preview
-      const clone = contentElement.cloneNode(true) as HTMLElement;
-      clone.style.width = `${captureWidth}px`;
-      clone.style.height = 'auto';
-      clone.style.overflow = 'visible';
-      clone.style.position = 'absolute';
-      clone.style.left = '-9999px'; // Render off-screen
+        document.body.appendChild(clone);
 
-      document.body.appendChild(clone);
-      
-      // Ensure all images are loaded before capturing
-      const images = Array.from(clone.getElementsByTagName('img'));
-      const imagePromises = images.map(img => new Promise(resolve => {
-        if (img.complete) {
-          resolve(true);
-        } else {
-          img.onload = resolve;
-          img.onerror = resolve; // Resolve even on error to not block export
+        const images = Array.from(clone.getElementsByTagName('img'));
+        await Promise.all(images.map(img => new Promise(resolve => {
+            if (img.complete) return resolve(true);
+            img.onload = img.onerror = () => resolve(true);
+        })));
+
+        const sourceCanvas = await html2canvas(clone, {
+            scale: 2,
+            useCORS: true,
+            width: clone.scrollWidth,
+            height: clone.scrollHeight,
+            windowWidth: clone.scrollWidth,
+            windowHeight: clone.scrollHeight,
+        });
+
+        const pdf = new jsPDF({
+            orientation: 'p',
+            unit: 'pt',
+            format: 'a4',
+        });
+
+        const pdfWidth = pdf.internal.pageSize.getWidth();
+        const pdfHeight = pdf.internal.pageSize.getHeight();
+        const margin = 40;
+
+        const contentWidth = pdfWidth - margin * 2;
+        const contentHeight = pdfHeight - margin * 2;
+
+        const sourceWidth = sourceCanvas.width;
+        const sourceHeight = sourceCanvas.height;
+
+        const sourceRatio = sourceHeight / sourceWidth;
+        const totalPdfHeight = contentWidth * sourceRatio;
+
+        let yPosition = 0;
+        let page = 1;
+
+        while (yPosition < totalPdfHeight) {
+            const sliceHeightOnPdf = Math.min(contentHeight, totalPdfHeight - yPosition);
+            const sliceHeightOnSource = (sliceHeightOnPdf / totalPdfHeight) * sourceHeight;
+            const sliceYOnSource = (yPosition / totalPdfHeight) * sourceHeight;
+
+            const pageCanvas = document.createElement('canvas');
+            pageCanvas.width = sourceWidth;
+            pageCanvas.height = sliceHeightOnSource;
+            const pageCtx = pageCanvas.getContext('2d');
+
+            if (pageCtx) {
+                pageCtx.drawImage(sourceCanvas, 0, sliceYOnSource, sourceWidth, sliceHeightOnSource, 0, 0, sourceWidth, sliceHeightOnSource);
+
+                if (page > 1) {
+                    pdf.addPage();
+                }
+                pdf.addImage(pageCanvas.toDataURL('image/png'), 'PNG', margin, margin, contentWidth, sliceHeightOnPdf);
+            }
+            
+            yPosition += contentHeight;
+            page++;
         }
-      }));
-      await Promise.all(imagePromises);
-
-      const canvas = await html2canvas(clone, {
-        scale: 2, // Higher scale for better resolution
-        useCORS: true,
-        width: clone.scrollWidth,
-        height: clone.scrollHeight,
-        windowWidth: clone.scrollWidth,
-        windowHeight: clone.scrollHeight,
-      });
-
-      document.body.removeChild(clone);
-
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF({
-        orientation: 'p',
-        unit: 'pt',
-        format: 'a4',
-      });
-
-      const pdfWidth = pdf.internal.pageSize.getWidth();
-      const pdfHeight = pdf.internal.pageSize.getHeight();
-      const imgProps = pdf.getImageProperties(imgData);
-      const ratio = imgProps.width / imgProps.height;
-      const margin = 40; // 40pt margin
-
-      const pdfContentWidth = pdfWidth - margin * 2;
-      const pdfImageWidth = pdfContentWidth;
-      const pdfImageHeight = pdfImageWidth / ratio;
-      const pdfContentHeight = pdfHeight - margin * 2;
-
-      let position = 0;
-      let pageIndex = 0;
-      while (position < pdfImageHeight) {
-        if (pageIndex > 0) {
-          pdf.addPage();
-        }
-        const pageSliceHeight = Math.min(pdfContentHeight, pdfImageHeight - position);
-        const yOffset = -position;
         
-        pdf.addImage(
-          imgData,
-          'PNG',
-          margin,
-          margin + yOffset,
-          pdfImageWidth,
-          pdfImageHeight
-        );
-        
-        position += pdfContentHeight;
-        pageIndex++;
-      }
+        pdf.save('markflow.pdf');
+        showToast('Exported!', 'Your document has been exported as a PDF.');
 
-      pdf.save('markflow.pdf');
-      showToast('Exported!', 'Your document has been exported as a PDF.');
     } catch (error) {
-      console.error('Error exporting PDF:', error);
-      showToast('Error', 'Failed to export PDF.');
+        console.error('Error exporting PDF:', error);
+        showToast('Error', 'Failed to export PDF.');
     } finally {
-      if (wasDark) {
-        htmlElement.classList.add('dark');
-      }
+        if (clone.parentNode) {
+            document.body.removeChild(clone);
+        }
+        if (wasDark) {
+            htmlElement.classList.add('dark');
+        }
     }
   }, [toast]);
 
@@ -183,7 +182,7 @@ export default function Home() {
             pre { 
               background-color: #eef2f7; 
               padding: 12pt; 
-              border: 1px solid #d0d7de; 
+              border: 1px solid #d0d7de;
               white-space: pre-wrap; 
               font-family: 'Courier New', Courier, monospace; 
               color: black;
