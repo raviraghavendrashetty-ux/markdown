@@ -180,7 +180,7 @@ export default function Home() {
             h4, h5, h6 { font-size: 12pt; font-weight: bold; }
             p { font-size: 11pt; margin-bottom: 10pt; line-height: 1.5; }
             code { font-family: 'Courier New', Courier, monospace; }
-            pre { background-color: #f0f0f0; padding: 1em; border: 1px solid #cccccc; border-radius: 4px; white-space: pre-wrap; font-family: 'Courier New', Courier, monospace; }
+            pre { background-color: #eef2f7; padding: 1em; border: 1px solid #d0d7de; border-radius: 6px; white-space: pre-wrap; font-family: 'Courier New', Courier, monospace; }
             pre code { background-color: transparent; padding: 0; border: none; }
             blockquote { border-left: 2px solid #cccccc; padding-left: 10px; color: #666666; font-style: italic; }
             table { border-collapse: collapse; width: 100%; }
