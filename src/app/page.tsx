@@ -71,14 +71,18 @@ export default function Home() {
         return;
     }
 
+    const originalContainerWidth = container.style.width;
     const originalContainerHeight = container.style.height;
     const originalContainerOverflow = container.style.overflow;
     const htmlElement = document.documentElement;
     const wasDark = htmlElement.classList.contains('dark');
 
     try {
-        // Temporarily resize container to fit all content for full capture
-        container.style.height = `${container.scrollHeight}px`;
+        // Use a fixed width similar to A4 paper for better text wrapping and scaling.
+        // A4 paper width: 210mm ≈ 794px.
+        const captureWidth = 794;
+        container.style.width = `${captureWidth}px`;
+        container.style.height = 'auto'; // Let height adjust to content
         container.style.overflow = 'visible';
 
         if (wasDark) {
@@ -86,13 +90,17 @@ export default function Home() {
         }
 
         // Give browser time to apply style changes
-        await new Promise(resolve => setTimeout(resolve, 50));
-        
+        await new Promise(resolve => setTimeout(resolve, 100));
+
+        // Now that width is constrained, get the full scrollHeight
+        const contentHeight = container.scrollHeight;
+        container.style.height = `${contentHeight}px`;
+
         const canvas = await html2canvas(container, {
-            scale: 2,
+            scale: 2, // Higher scale for better resolution
             useCORS: true,
-            windowWidth: container.scrollWidth,
-            windowHeight: container.scrollHeight,
+            windowWidth: captureWidth,
+            windowHeight: contentHeight,
         });
         
         const imgData = canvas.toDataURL('image/png');
@@ -109,22 +117,24 @@ export default function Home() {
         const imgProps = pdf.getImageProperties(imgData);
         const imgWidth = imgProps.width;
         const imgHeight = imgProps.height;
-
         const ratio = imgWidth / imgHeight;
-        const pdfImageWidth = pdfWidth;
-        const pdfImageHeight = pdfImageWidth / ratio;
         
-        let position = 0;
-        let heightLeft = pdfImageHeight;
+        const margin = 40; // 40pt margin
+        const pdfContentWidth = pdfWidth - margin * 2;
+        const pdfContentHeight = pdfHeight - margin * 2;
+        
+        const pdfImageWidth = pdfContentWidth;
+        const pdfImageHeight = pdfImageWidth / ratio;
 
-        pdf.addImage(imgData, 'PNG', 0, position, pdfImageWidth, pdfImageHeight);
-        heightLeft -= pdfHeight;
-
-        while (heightLeft > 0) {
-            position -= pdfHeight;
-            pdf.addPage();
-            pdf.addImage(imgData, 'PNG', 0, position, pdfImageWidth, pdfImageHeight);
-            heightLeft -= pdfHeight;
+        let renderedHeight = 0;
+        while(renderedHeight < pdfImageHeight) {
+          if (renderedHeight > 0) {
+             pdf.addPage();
+          }
+          // The y-position is negative to "scroll" the image up on subsequent pages
+          const y = margin - renderedHeight;
+          pdf.addImage(imgData, 'PNG', margin, y, pdfImageWidth, pdfImageHeight);
+          renderedHeight += pdfContentHeight;
         }
 
         pdf.save('markflow.pdf');
@@ -135,6 +145,7 @@ export default function Home() {
         showToast('Error', 'Failed to export PDF.');
     } finally {
         // Restore original styles
+        container.style.width = originalContainerWidth;
         container.style.height = originalContainerHeight;
         container.style.overflow = originalContainerOverflow;
         if (wasDark) {
