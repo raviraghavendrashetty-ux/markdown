@@ -64,93 +64,104 @@ export default function Home() {
 
   const handleExportPdf = useCallback(async () => {
     const contentElement = previewRef.current;
-    const container = contentElement?.parentElement;
-
-    if (!container || !contentElement) {
-        showToast('Error', 'Could not find content to export.');
-        return;
+    if (!contentElement) {
+      showToast('Error', 'Could not find content to export.');
+      return;
     }
 
-    const originalContainerWidth = container.style.width;
-    const originalContainerHeight = container.style.height;
-    const originalContainerOverflow = container.style.overflow;
     const htmlElement = document.documentElement;
     const wasDark = htmlElement.classList.contains('dark');
+    if (wasDark) {
+      htmlElement.classList.remove('dark');
+    }
 
     try {
-        // Use a fixed width similar to A4 paper for better text wrapping and scaling.
-        // A4 paper width: 210mm ≈ 794px.
-        const captureWidth = 794;
-        container.style.width = `${captureWidth}px`;
-        container.style.height = 'auto'; // Let height adjust to content
-        container.style.overflow = 'visible';
+      // Use a fixed width similar to A4 paper for better text wrapping and scaling.
+      // A4 paper width: 210mm ≈ 794px at 96 DPI.
+      const captureWidth = 794;
 
-        if (wasDark) {
-            htmlElement.classList.remove('dark');
+      // Clone the element to manipulate styles without affecting the live preview
+      const clone = contentElement.cloneNode(true) as HTMLElement;
+      clone.style.width = `${captureWidth}px`;
+      clone.style.height = 'auto';
+      clone.style.overflow = 'visible';
+      clone.style.position = 'absolute';
+      clone.style.left = '-9999px'; // Render off-screen
+
+      document.body.appendChild(clone);
+      
+      // Ensure all images are loaded before capturing
+      const images = Array.from(clone.getElementsByTagName('img'));
+      const imagePromises = images.map(img => new Promise(resolve => {
+        if (img.complete) {
+          resolve(true);
+        } else {
+          img.onload = resolve;
+          img.onerror = resolve; // Resolve even on error to not block export
         }
+      }));
+      await Promise.all(imagePromises);
 
-        // Give browser time to apply style changes
-        await new Promise(resolve => setTimeout(resolve, 100));
+      const canvas = await html2canvas(clone, {
+        scale: 2, // Higher scale for better resolution
+        useCORS: true,
+        width: clone.scrollWidth,
+        height: clone.scrollHeight,
+        windowWidth: clone.scrollWidth,
+        windowHeight: clone.scrollHeight,
+      });
 
-        // Now that width is constrained, get the full scrollHeight
-        const contentHeight = container.scrollHeight;
-        container.style.height = `${contentHeight}px`;
+      document.body.removeChild(clone);
 
-        const canvas = await html2canvas(container, {
-            scale: 2, // Higher scale for better resolution
-            useCORS: true,
-            windowWidth: captureWidth,
-            windowHeight: contentHeight,
-        });
-        
-        const imgData = canvas.toDataURL('image/png');
-        
-        const pdf = new jsPDF({
-            orientation: 'p',
-            unit: 'pt',
-            format: 'a4'
-        });
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF({
+        orientation: 'p',
+        unit: 'pt',
+        format: 'a4',
+      });
 
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = pdf.internal.pageSize.getHeight();
-        
-        const imgProps = pdf.getImageProperties(imgData);
-        const imgWidth = imgProps.width;
-        const imgHeight = imgProps.height;
-        const ratio = imgWidth / imgHeight;
-        
-        const margin = 40; // 40pt margin
-        const pdfContentWidth = pdfWidth - margin * 2;
-        const pdfContentHeight = pdfHeight - margin * 2;
-        
-        const pdfImageWidth = pdfContentWidth;
-        const pdfImageHeight = pdfImageWidth / ratio;
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      const imgProps = pdf.getImageProperties(imgData);
+      const ratio = imgProps.width / imgProps.height;
+      const margin = 40; // 40pt margin
 
-        let renderedHeight = 0;
-        while(renderedHeight < pdfImageHeight) {
-          if (renderedHeight > 0) {
-             pdf.addPage();
-          }
-          // The y-position is negative to "scroll" the image up on subsequent pages
-          const y = margin - renderedHeight;
-          pdf.addImage(imgData, 'PNG', margin, y, pdfImageWidth, pdfImageHeight);
-          renderedHeight += pdfContentHeight;
+      const pdfContentWidth = pdfWidth - margin * 2;
+      const pdfImageWidth = pdfContentWidth;
+      const pdfImageHeight = pdfImageWidth / ratio;
+      const pdfContentHeight = pdfHeight - margin * 2;
+
+      let position = 0;
+      let pageIndex = 0;
+      while (position < pdfImageHeight) {
+        if (pageIndex > 0) {
+          pdf.addPage();
         }
+        const pageSliceHeight = Math.min(pdfContentHeight, pdfImageHeight - position);
+        const yOffset = -position;
+        
+        pdf.addImage(
+          imgData,
+          'PNG',
+          margin,
+          margin + yOffset,
+          pdfImageWidth,
+          pdfImageHeight
+        );
+        
+        position += pdfContentHeight;
+        pageIndex++;
+      }
 
-        pdf.save('markflow.pdf');
-        showToast('Exported!', 'Your document has been exported as a PDF.');
-
+      pdf.save('markflow.pdf');
+      showToast('Exported!', 'Your document has been exported as a PDF.');
     } catch (error) {
-        console.error('Error exporting PDF:', error);
-        showToast('Error', 'Failed to export PDF.');
+      console.error('Error exporting PDF:', error);
+      showToast('Error', 'Failed to export PDF.');
     } finally {
-        // Restore original styles
-        container.style.width = originalContainerWidth;
-        container.style.height = originalContainerHeight;
-        container.style.overflow = originalContainerOverflow;
-        if (wasDark) {
-            htmlElement.classList.add('dark');
-        }
+      if (wasDark) {
+        htmlElement.classList.add('dark');
+      }
     }
   }, [toast]);
 
@@ -162,14 +173,15 @@ export default function Home() {
           <html>
           <head>
           <style>
-            body { font-family: 'Times New Roman', Times, serif; background-color: white; color: black; }
-            h1 { font-size: 24pt; font-weight: bold; }
+            body { font-family: 'Times New Roman', Times, serif; background-color: white; color: black; font-size: 11pt; }
+            h1 { font-size: 22pt; font-weight: bold; }
             h2 { font-size: 18pt; font-weight: bold; }
             h3 { font-size: 14pt; font-weight: bold; }
             h4, h5, h6 { font-size: 12pt; font-weight: bold; }
-            p { font-size: 12pt; }
-            code { font-family: 'Courier New', Courier, monospace; background-color: #f0f0f0; padding: 2px 4px; border-radius: 4px; }
-            pre { background-color: #f0f0f0; padding: 1em; border-radius: 4px; white-space: pre-wrap; font-family: 'Courier New', Courier, monospace; }
+            p { font-size: 11pt; margin-bottom: 10pt; line-height: 1.5; }
+            code { font-family: 'Courier New', Courier, monospace; }
+            pre { background-color: #f0f0f0; padding: 1em; border: 1px solid #cccccc; border-radius: 4px; white-space: pre-wrap; font-family: 'Courier New', Courier, monospace; }
+            pre code { background-color: transparent; padding: 0; border: none; }
             blockquote { border-left: 2px solid #cccccc; padding-left: 10px; color: #666666; font-style: italic; }
             table { border-collapse: collapse; width: 100%; }
             th, td { border: 1px solid #dddddd; padding: 8px; text-align: left; }
