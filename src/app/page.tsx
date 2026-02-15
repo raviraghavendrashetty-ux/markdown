@@ -2,7 +2,6 @@
 
 import { useState, useRef, useCallback } from 'react';
 import jsPDF from 'jspdf';
-import html2canvas from 'html2canvas';
 
 import { Toolbar } from '@/components/markflow/toolbar';
 import ResizablePanel from '@/components/markflow/resizable-panel';
@@ -65,13 +64,26 @@ export default function Home() {
   const handleExportPdf = useCallback(async () => {
     if (previewRef.current) {
       try {
-        const canvas = await html2canvas(previewRef.current, { backgroundColor: '#1e1e1e' });
-        const imgData = canvas.toDataURL('image/png');
-        const pdf = new jsPDF('p', 'mm', 'a4');
-        const pdfWidth = pdf.internal.pageSize.getWidth();
-        const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
-        pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
-        pdf.save('markflow.pdf');
+        const doc = new jsPDF({
+          orientation: 'p',
+          unit: 'mm',
+          format: 'a4',
+        });
+
+        await doc.html(previewRef.current, {
+          x: 15,
+          y: 15,
+          width: 180,
+          windowWidth: 675,
+          html2canvas: {
+            onclone: (doc) => {
+              doc.documentElement.classList.remove('dark');
+              doc.body.classList.remove('dark');
+            },
+          },
+        });
+
+        doc.save('markflow.pdf');
         showToast('Exported!', 'Your document has been exported as a PDF.');
       } catch (error) {
         console.error('Error exporting PDF:', error);
