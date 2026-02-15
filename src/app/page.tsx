@@ -174,14 +174,21 @@ export default function Home() {
           <head>
           <style>
             body { font-family: 'Times New Roman', Times, serif; background-color: white; color: black; font-size: 11pt; }
-            h1 { font-size: 22pt; font-weight: bold; }
-            h2 { font-size: 18pt; font-weight: bold; }
-            h3 { font-size: 14pt; font-weight: bold; }
-            h4, h5, h6 { font-size: 12pt; font-weight: bold; }
+            h1 { font-size: 20pt; font-weight: bold; }
+            h2 { font-size: 16pt; font-weight: bold; }
+            h3 { font-size: 13pt; font-weight: bold; }
+            h4, h5, h6 { font-size: 11pt; font-weight: bold; }
             p { font-size: 11pt; margin-bottom: 10pt; line-height: 1.5; }
             code { font-family: 'Courier New', Courier, monospace; }
-            pre { background-color: #eef2f7; padding: 1em; border: 1px solid #d0d7de; border-radius: 6px; white-space: pre-wrap; font-family: 'Courier New', Courier, monospace; }
-            pre code { background-color: transparent; padding: 0; border: none; }
+            pre { 
+              background-color: #eef2f7; 
+              padding: 12pt; 
+              border: 1px solid #d0d7de; 
+              white-space: pre-wrap; 
+              font-family: 'Courier New', Courier, monospace; 
+              color: black;
+            }
+            pre code { background-color: transparent; padding: 0; border: none; font-family: 'Courier New', Courier, monospace; color: black; }
             blockquote { border-left: 2px solid #cccccc; padding-left: 10px; color: #666666; font-style: italic; }
             table { border-collapse: collapse; width: 100%; }
             th, td { border: 1px solid #dddddd; padding: 8px; text-align: left; }
