@@ -66,25 +66,47 @@ export default function Home() {
       try {
         const doc = new jsPDF({
           orientation: 'p',
-          unit: 'mm',
+          unit: 'pt',
           format: 'a4',
         });
+  
+        // We need to clone the preview element to modify its styles for printing
+        // without affecting the live preview.
+        const printContent = previewRef.current.cloneNode(true) as HTMLElement;
+        
+        // We'll add it to an off-screen container to let the browser compute styles.
+        const container = document.createElement('div');
+        container.style.position = 'fixed';
+        container.style.left = '-9999px';
+        container.style.top = '0';
+        container.style.width = '675px'; // Standard A4 width in pixels for 96 DPI
+        
+        // Temporarily remove the dark class from the root to ensure light-mode styles
+        const htmlElement = document.documentElement;
+        const wasDark = htmlElement.classList.contains('dark');
+        if (wasDark) {
+          htmlElement.classList.remove('dark');
+        }
+        
+        container.appendChild(printContent);
+        document.body.appendChild(container);
 
-        await doc.html(previewRef.current, {
-          x: 15,
-          y: 15,
-          width: 180,
-          windowWidth: 675,
-          html2canvas: {
-            onclone: (doc) => {
-              doc.documentElement.classList.remove('dark');
-              doc.body.classList.remove('dark');
-            },
+        await doc.html(container, {
+          callback: function (doc) {
+            doc.save('markflow.pdf');
+            document.body.removeChild(container); // Clean up the temporary container
+            // Restore dark class if it was originally present
+            if (wasDark) {
+              htmlElement.classList.add('dark');
+            }
+            showToast('Exported!', 'Your document has been exported as a PDF.');
           },
+          x: 40,
+          y: 40,
+          width: 515, // a4 width in pt (595) - margins (40*2)
+          windowWidth: 675,
+          autoPaging: 'text',
         });
-
-        doc.save('markflow.pdf');
-        showToast('Exported!', 'Your document has been exported as a PDF.');
       } catch (error) {
         console.error('Error exporting PDF:', error);
         showToast('Error', 'Failed to export PDF.');
@@ -100,16 +122,21 @@ export default function Home() {
           <html>
           <head>
           <style>
-            body { font-family: 'Times New Roman', Times, serif; }
-            h1 { font-size: 24pt; }
-            h2 { font-size: 18pt; }
-            h3 { font-size: 14pt; }
+            body { font-family: 'Times New Roman', Times, serif; background-color: white; color: black; }
+            h1 { font-size: 24pt; font-weight: bold; }
+            h2 { font-size: 18pt; font-weight: bold; }
+            h3 { font-size: 14pt; font-weight: bold; }
+            h4, h5, h6 { font-size: 12pt; font-weight: bold; }
             p { font-size: 12pt; }
             code { font-family: 'Courier New', Courier, monospace; background-color: #f0f0f0; padding: 2px 4px; border-radius: 4px; }
-            pre { background-color: #f0f0f0; padding: 1em; border-radius: 4px; white-space: pre-wrap; }
+            pre { background-color: #f0f0f0; padding: 1em; border-radius: 4px; white-space: pre-wrap; font-family: 'Courier New', Courier, monospace; }
             blockquote { border-left: 2px solid #cccccc; padding-left: 10px; color: #666666; font-style: italic; }
-            table { border-collapse: collapse; }
-            th, td { border: 1px solid #dddddd; padding: 8px; }
+            table { border-collapse: collapse; width: 100%; }
+            th, td { border: 1px solid #dddddd; padding: 8px; text-align: left; }
+            th { background-color: #f2f2f2; font-weight: bold; }
+            ul, ol { padding-left: 40px; }
+            li { margin-bottom: 5px; }
+            img { max-width: 100%; height: auto; }
           </style>
           </head>
           <body>
