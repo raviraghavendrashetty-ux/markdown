@@ -3,12 +3,12 @@
 import { useState, useRef, useCallback } from 'react';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { toast } from 'react-toastify';
 
 import { Toolbar } from '@/components/markflow/toolbar';
 import ResizablePanel from '@/components/markflow/resizable-panel';
 import Editor from '@/components/markflow/editor';
 import Preview from '@/components/markflow/preview';
-import { useToast } from '@/hooks/use-toast';
 
 const initialMarkdown = `# Welcome to MarkFlow!
 
@@ -44,28 +44,23 @@ greet();
 export default function Home() {
   const [markdown, setMarkdown] = useState<string>(initialMarkdown);
   const previewRef = useRef<HTMLDivElement>(null);
-  const { toast } = useToast();
-
-  const showToast = (title: string, description: string) => {
-    toast({ title, description });
-  };
 
   const handleCopyMarkdown = useCallback(() => {
     navigator.clipboard.writeText(markdown);
-    showToast('Copied!', 'Markdown source has been copied to your clipboard.');
-  }, [markdown, toast]);
+    toast.success('Markdown source has been copied to your clipboard.');
+  }, [markdown]);
 
   const handleCopyHtml = useCallback(() => {
     if (previewRef.current) {
       navigator.clipboard.writeText(previewRef.current.innerHTML);
-      showToast('Copied!', 'Rendered HTML has been copied to your clipboard.');
+      toast.success('Rendered HTML has been copied to your clipboard.');
     }
-  }, [toast]);
+  }, []);
 
   const handleExportPdf = useCallback(async () => {
     const contentElement = previewRef.current;
     if (!contentElement) {
-      showToast('Error', 'Could not find content to export.');
+      toast.error('Could not find content to export.');
       return;
     }
 
@@ -149,11 +144,11 @@ export default function Home() {
         }
         
         pdf.save('markflow.pdf');
-        showToast('Exported!', 'Your document has been exported as a PDF.');
+        toast.success('Your document has been exported as a PDF.');
 
     } catch (error) {
         console.error('Error exporting PDF:', error);
-        showToast('Error', 'Failed to export PDF.');
+        toast.error('Failed to export PDF.');
     } finally {
         if (clone.parentNode) {
             document.body.removeChild(clone);
@@ -162,7 +157,7 @@ export default function Home() {
             htmlElement.classList.add('dark');
         }
     }
-  }, [toast]);
+  }, []);
 
   const handleExportDocx = useCallback(async () => {
     if (previewRef.current) {
@@ -180,9 +175,9 @@ export default function Home() {
             p { font-size: 11pt; margin-bottom: 10pt; line-height: 1.5; }
             code { font-family: 'Courier New', Courier, monospace; }
             pre { 
-              background-color: #eef2f7; 
+              background-color: #e6f2ff; 
               padding: 12pt; 
-              border: 1px solid #d0d7de;
+              border: 1px solid #b3d9ff;
               white-space: pre-wrap; 
               font-family: 'Courier New', Courier, monospace; 
               color: black;
@@ -194,7 +189,7 @@ export default function Home() {
             th { background-color: #f2f2f2; font-weight: bold; }
             ul, ol { padding-left: 40px; }
             li { margin-bottom: 5px; }
-            img { max-width: 100%; height: auto; }
+            img { max-w-full; height: auto; }
           </style>
           </head>
           <body>
@@ -221,13 +216,13 @@ export default function Home() {
         link.download = 'markflow.docx';
         link.click();
         URL.revokeObjectURL(link.href);
-        showToast('Exported!', 'Your document has been exported as a DOCX file.');
+        toast.success('Your document has been exported as a DOCX file.');
       } catch (error) {
         console.error('Error exporting DOCX:', error);
-        showToast('Error', 'Failed to export DOCX.');
+        toast.error('Failed to export DOCX.');
       }
     }
-  }, [toast]);
+  }, []);
 
   const handleSaveFile = useCallback(() => {
     const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
@@ -236,8 +231,8 @@ export default function Home() {
     link.download = 'markflow.md';
     link.click();
     URL.revokeObjectURL(link.href);
-    showToast('Saved!', 'Your file has been saved as markflow.md.');
-  }, [markdown, toast]);
+    toast.success('Your file has been saved as markflow.md.');
+  }, [markdown]);
 
   const handleLoadFile = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -246,7 +241,7 @@ export default function Home() {
       reader.onload = (e) => {
         const content = e.target?.result as string;
         setMarkdown(content);
-        showToast('Loaded!', 'Your file has been loaded into the editor.');
+        toast.success('Your file has been loaded into the editor.');
       };
       reader.readAsText(file);
     }
